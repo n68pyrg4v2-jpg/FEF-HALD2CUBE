@@ -1,31 +1,64 @@
 from pathlib import Path
+import numpy as np
 
 
-def write_cube(cube, filename, title="FEF HALD2CUBE"):
+def write_cube(cube: np.ndarray,
+               filename: str,
+               order: str = "RGB"):
+    """
+    Write a .cube LUT with any RGB traversal order.
 
-    if cube.shape != (64, 64, 64, 3):
-        raise ValueError("Cube must have shape (64,64,64,3)")
+    Supported:
+        RGB
+        RBG
+        GRB
+        GBR
+        BRG
+        BGR
+    """
 
-    filename = Path(filename)
+    size = cube.shape[0]
 
-    with open(filename, "w") as f:
+    axis = {
+        "R": 0,
+        "G": 1,
+        "B": 2
+    }
 
-        f.write(f'TITLE "{title}"\n')
-        f.write("\n")
+    out = Path(filename)
+    out.parent.mkdir(parents=True, exist_ok=True)
 
-        f.write("LUT_3D_SIZE 64\n")
-        f.write("\n")
+    with open(out, "w") as f:
 
-        for b in range(64):
-            for g in range(64):
-                for r in range(64):
+        f.write(f'TITLE "{order}"\n')
+        f.write(f"LUT_3D_SIZE {size}\n\n")
 
-                    red, green, blue = cube[b, g, r]
+        loops = [
+            range(size),
+            range(size),
+            range(size)
+        ]
+
+        for a in loops[0]:
+            for b in loops[1]:
+                for c in loops[2]:
+
+                    coords = {
+                        order[0]: a,
+                        order[1]: b,
+                        order[2]: c
+                    }
+
+                    r = coords["R"]
+                    g = coords["G"]
+                    b_ = coords["B"]
+
+                    colour = cube[r, g, b_]
 
                     f.write(
-                        f"{red:.10f} "
-                        f"{green:.10f} "
-                        f"{blue:.10f}\n"
+                        f"{colour[0]:.10f} "
+                        f"{colour[1]:.10f} "
+                        f"{colour[2]:.10f}\n"
                     )
 
-    print(f"Saved Cube: {filename}")
+    print(f"Saved Cube : {out}")
