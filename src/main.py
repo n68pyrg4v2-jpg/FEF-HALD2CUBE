@@ -7,10 +7,12 @@ from src.core.hald_decoder import (
     reconstruct_cube,
     cube_to_hald,
 )
+
 from src.core.image_writer import write_image
 from src.core.validator import compare_images
+
 from src.core.cube_writer import write_cube
-from src.core.file_utils import get_output_cube_name
+from src.core.lut_resizer import resize_lut
 
 from src.tools.diagnostics import run_diagnostics
 
@@ -20,10 +22,6 @@ from src.tools.diagnostics import run_diagnostics
 # ============================================================
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-
-# ------------------------------------------------------------
-# Developer Test Image
-# ------------------------------------------------------------
 
 INPUT_FILE = PROJECT_ROOT / "input" / "HALD_64.png"
 
@@ -57,21 +55,41 @@ cube = reconstruct_cube(
 
 
 # ============================================================
-# Rebuild HALD (Validation)
+# Resize LUT Tests
+# ============================================================
+
+sizes = [17, 33, 65]
+
+for size in sizes:
+
+    resized_cube = resize_lut(
+        cube,
+        size
+    )
+
+    output_file = OUTPUT_DIR / f"Identity{size}.cube"
+
+    write_cube(
+        resized_cube,
+        output_file,
+        f"Identity{size}"
+    )
+
+
+# ============================================================
+# Rebuild HALD
 # ============================================================
 
 hald = cube_to_hald(cube)
 
-rebuild_path = OUTPUT_DIR / "HALD_REBUILT.png"
-
 write_image(
     hald,
-    rebuild_path
+    OUTPUT_DIR / "HALD_REBUILT.png"
 )
 
 
 # ============================================================
-# Validate Image
+# Validation
 # ============================================================
 
 validation = compare_images(
@@ -81,25 +99,12 @@ validation = compare_images(
 
 
 # ============================================================
-# Write Cube
-# ============================================================
-
-output_cube = get_output_cube_name(INPUT_FILE)
-
-write_cube(
-    cube,
-    output_cube,
-    INPUT_FILE.stem
-)
-
-
-# ============================================================
 # Developer Diagnostics
 # ============================================================
 
 run_diagnostics(
     input_file=INPUT_FILE,
-    output_file=output_cube,
+    output_file=OUTPUT_DIR / "Identity33.cube",
     hald_level=level,
     lut_size=lut_size,
     image=image,

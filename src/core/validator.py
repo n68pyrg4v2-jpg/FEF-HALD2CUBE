@@ -28,6 +28,8 @@ def compare_images(original, rebuilt):
 
     if different == 0:
         print("Validation Status : PASS")
+        return True
+
     else:
         print("Validation Status : FAIL")
 
@@ -39,3 +41,5 @@ def compare_images(original, rebuilt):
 
         print(f"Original : {original[tuple(first)]}")
         print(f"Rebuilt  : {rebuilt[tuple(first)]}")
+
+        return False

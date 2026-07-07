@@ -11,12 +11,20 @@ from src.core.cube_writer import write_cube
 from src.core.lut_resizer import resize_lut
 
 
+# ============================================================
+# Project Paths
+# ============================================================
+
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 
 INPUT_FILE = PROJECT_ROOT / "input" / "HALD_64.png"
 
 OUTPUT_DIR = PROJECT_ROOT / "output"
 
+
+# ============================================================
+# Read HALD Image
+# ============================================================
 
 image = read_image(INPUT_FILE)
 
@@ -29,20 +37,45 @@ cube = reconstruct_cube(
     lut_size
 )
 
-cube33 = resize_lut(
-    cube,
-    33
-)
 
-write_cube(
-    cube33,
-    OUTPUT_DIR / "Identity33_Nearest.cube",
-    "Identity33_Nearest"
-)
+# ============================================================
+# Resize Tests
+# ============================================================
+
+sizes = [
+    17,
+    33,
+    65,
+]
 
 print()
 print("=" * 60)
-print("Nearest Neighbour Resize Complete")
+print("FEF LUT Resizer Test")
 print("=" * 60)
-print(f"Input LUT  : {lut_size}")
-print("Output LUT : 33")
+
+print(f"Input LUT : {lut_size}³")
+print()
+
+for size in sizes:
+
+    print(f"Generating {size}³ LUT...")
+
+    resized_cube = resize_lut(
+        cube,
+        size
+    )
+
+    output_file = OUTPUT_DIR / f"Identity{size}.cube"
+
+    write_cube(
+        resized_cube,
+        output_file,
+        f"Identity{size}"
+    )
+
+    print(f"✓ Saved : {output_file.name}")
+    print()
+
+print("=" * 60)
+print("Resize Tests Completed Successfully")
+print("=" * 60)
