@@ -1,25 +1,41 @@
 import numpy as np
 
 
-def compare_images(img1, img2):
+def compare_images(original, rebuilt):
+    """
+    Compare two images.
+    """
 
-    if img1.shape != img2.shape:
-        print("Different dimensions")
-        return
+    if original.shape != rebuilt.shape:
+        raise ValueError("Image sizes do not match.")
 
-    diff = np.abs(img1 - img2)
+    diff = np.abs(original - rebuilt)
+
+    max_error = diff.max()
+    mean_error = diff.mean()
 
     print()
-
     print("=" * 50)
-
     print("Validation")
-
     print("=" * 50)
 
-    print(f"Maximum Error : {diff.max():.10f}")
+    print(f"Maximum Error : {max_error:.10f}")
+    print(f"Mean Error    : {mean_error:.10f}")
 
-    print(f"Mean Error    : {diff.mean():.10f}")
+    different = np.count_nonzero(diff)
 
-    print(f"Different Pixels : {np.count_nonzero(diff)}")
-    
+    print(f"Different Pixels : {different}")
+
+    if different == 0:
+        print("Validation Status : PASS")
+    else:
+        print("Validation Status : FAIL")
+
+        first = np.argwhere(diff > 0)[0]
+
+        print("\nFirst Difference")
+
+        print(f"Index : {tuple(first)}")
+
+        print(f"Original : {original[tuple(first)]}")
+        print(f"Rebuilt  : {rebuilt[tuple(first)]}")

@@ -2,63 +2,77 @@ from pathlib import Path
 import numpy as np
 
 
-def write_cube(cube: np.ndarray,
-               filename: str,
-               order: str = "RGB"):
+def write_cube(cube, filename, title="FEF HALD2CUBE"):
     """
-    Write a .cube LUT with any RGB traversal order.
+    Write a 3D LUT Cube.
 
-    Supported:
-        RGB
-        RBG
-        GRB
-        GBR
-        BRG
-        BGR
+    Parameters
+    ----------
+    cube : numpy.ndarray
+        Shape:
+            (LUT_SIZE, LUT_SIZE, LUT_SIZE, 3)
+
+    filename : str
+        Output .cube filename
+
+    title : str
+        LUT title written into the cube file.
     """
 
-    size = cube.shape[0]
+    cube = np.asarray(cube)
 
-    axis = {
-        "R": 0,
-        "G": 1,
-        "B": 2
-    }
+    # -----------------------------
+    # Validate cube
+    # -----------------------------
+
+    if cube.ndim != 4:
+        raise ValueError(
+            "Cube must have 4 dimensions "
+            "(size, size, size, 3)"
+        )
+
+    if cube.shape[3] != 3:
+        raise ValueError(
+            "Last dimension must contain RGB values."
+        )
+
+    lut_size = cube.shape[0]
+
+    if (
+        cube.shape[1] != lut_size
+        or cube.shape[2] != lut_size
+    ):
+        raise ValueError(
+            "Cube dimensions are not equal."
+        )
 
     out = Path(filename)
-    out.parent.mkdir(parents=True, exist_ok=True)
 
     with open(out, "w") as f:
 
-        f.write(f'TITLE "{order}"\n')
-        f.write(f"LUT_3D_SIZE {size}\n\n")
+        # -----------------------------
+        # Header
+        # -----------------------------
 
-        loops = [
-            range(size),
-            range(size),
-            range(size)
-        ]
+        f.write(f'TITLE "{title}"\n')
+        f.write("DOMAIN_MIN 0.0 0.0 0.0\n")
+        f.write("DOMAIN_MAX 1.0 1.0 1.0\n")
+        f.write(f"LUT_3D_SIZE {lut_size}\n\n")
 
-        for a in loops[0]:
-            for b in loops[1]:
-                for c in loops[2]:
+        # -----------------------------
+        # LUT Values
+        # -----------------------------
 
-                    coords = {
-                        order[0]: a,
-                        order[1]: b,
-                        order[2]: c
-                    }
+        for b in range(lut_size):
+            for g in range(lut_size):
+                for r in range(lut_size):
 
-                    r = coords["R"]
-                    g = coords["G"]
-                    b_ = coords["B"]
-
-                    colour = cube[r, g, b_]
+                    rgb = cube[b, g, r]
 
                     f.write(
-                        f"{colour[0]:.10f} "
-                        f"{colour[1]:.10f} "
-                        f"{colour[2]:.10f}\n"
+                        f"{rgb[0]:.10f} "
+                        f"{rgb[1]:.10f} "
+                        f"{rgb[2]:.10f}\n"
                     )
 
     print(f"Saved Cube : {out}")

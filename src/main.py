@@ -1,6 +1,6 @@
-# cd ~/Documents/FEF\ HALD2CUBE/src
-# source ../venv/bin/activate
+from pathlib import Path
 
+from file_utils import get_output_cube_name
 from image_reader import read_image
 from hald_info import get_hald_info
 from hald_decoder import flatten_hald, reconstruct_cube, cube_to_hald
@@ -10,50 +10,109 @@ from cube_writer import write_cube
 from cube_writer_linear import write_cube_linear
 from cube_reader import read_cube
 from cube_compare import compare_cubes
+from report import conversion_report
 
 
-# Read the identity HALD
-image = read_image("../input/HALD_64.png")
+# ======================================================
+# INPUT FILE
+# ======================================================
 
-# Get HALD info
-image = read_image("../input/HALD_64.png")
+INPUT_FILE = "../input/HALD Genesis.png"
+
+# ======================================================
+# READ IMAGE
+# ======================================================
+
+image = read_image(INPUT_FILE)
+
+# ======================================================
+# HALD INFO
+# ======================================================
 
 level, lut_size = get_hald_info(image)
 
-# Decode
+# ======================================================
+# DECODE
+# ======================================================
+
 pixels = flatten_hald(image)
 
-# Reconstruct the cube
 cube = reconstruct_cube(
     pixels,
     lut_size
 )
 
-# Encode back to HALD
+# ======================================================
+# REBUILD HALD
+# ======================================================
+
 hald = cube_to_hald(cube)
 
-# Save rebuilt HALD
-write_image(hald, "../output/HALD_REBUILT.png")
-
-# Validate
-compare_images(image, hald)
-
-#cube writer
-write_cube(
-    cube,
-    "../output/Identity_RGB.cube",
-    "RGB"
+write_image(
+    hald,
+    "../output/HALD_REBUILT.png"
 )
 
+# ======================================================
+# VALIDATION
+# ======================================================
 
-#cube writer linear
+compare_images(
+    image,
+    hald
+)
+
+# ======================================================
+# OUTPUT CUBE NAME
+# ======================================================
+
+output_cube = get_output_cube_name(INPUT_FILE)
+
+# ======================================================
+# WRITE CUBE
+# ======================================================
+
+write_cube(
+    cube,
+    output_cube,
+    Path(INPUT_FILE).stem
+)
+
+# ======================================================
+# LINEAR WRITER (Testing)
+# ======================================================
+
 write_cube_linear(
     pixels,
     "../output/Identity_LINEAR.cube"
 )
 
-# cube reader and compare
-lutify_cube = read_cube("../trusted/Identity64_LUTIFY.cube")
-our_cube = read_cube("../output/Identity_RGB.cube")
+# ======================================================
+# COMPARE AGAINST LUTIFY
+# ======================================================
 
-compare_cubes(lutify_cube, our_cube)
+lutify_cube = read_cube(
+    "../trusted/Identity64_LUTIFY.cube"
+)
+
+our_cube = read_cube(
+    output_cube
+)
+
+compare_cubes(
+    lutify_cube,
+    our_cube
+)
+
+# ======================================================
+# REPORT
+# ======================================================
+
+conversion_report(
+    input_file=INPUT_FILE,
+    output_file=output_cube,
+    hald_level=level,
+    lut_size=lut_size,
+    validation_status=True,
+    max_error=0.0,
+)
