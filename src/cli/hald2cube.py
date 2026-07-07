@@ -3,12 +3,16 @@ import sys
 from pathlib import Path
 from contextlib import redirect_stdout
 
-from image_reader import read_image
-from hald_info import get_hald_info
-from hald_decoder import flatten_hald, reconstruct_cube
-from cube_writer import write_cube
-from file_utils import get_output_cube_name
-from report import conversion_report
+from src.core.image_reader import read_image
+from src.core.hald_info import get_hald_info
+from src.core.hald_decoder import (
+    flatten_hald,
+    reconstruct_cube,
+)
+from src.core.cube_writer import write_cube
+from src.core.file_utils import get_output_cube_name
+
+from src.utils.report import conversion_report
 
 
 APP_NAME = "FEF HALD2CUBE"
