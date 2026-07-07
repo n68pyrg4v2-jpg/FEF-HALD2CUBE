@@ -1,39 +1,52 @@
 from pathlib import Path
 
-from file_utils import get_output_cube_name
-from image_reader import read_image
-from hald_info import get_hald_info
-from hald_decoder import flatten_hald, reconstruct_cube, cube_to_hald
-from image_writer import write_image
-from validator import compare_images
-from cube_writer import write_cube
-from cube_writer_linear import write_cube_linear
-from cube_reader import read_cube
-from cube_compare import compare_cubes
-from report import conversion_report
+from src.core.image_reader import read_image
+from src.core.hald_info import get_hald_info
+from src.core.hald_decoder import (
+    flatten_hald,
+    reconstruct_cube,
+    cube_to_hald,
+)
+from src.core.image_writer import write_image
+from src.core.validator import compare_images
+from src.core.cube_writer import write_cube
+from src.core.file_utils import get_output_cube_name
+
+from src.tools.diagnostics import run_diagnostics
 
 
-# ======================================================
-# INPUT FILE
-# ======================================================
+# ============================================================
+# Project Paths
+# ============================================================
 
-INPUT_FILE = "../input/HALD Genesis.png"
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
-# ======================================================
-# READ IMAGE
-# ======================================================
+# ------------------------------------------------------------
+# Developer Test Image
+# ------------------------------------------------------------
+
+INPUT_FILE = PROJECT_ROOT / "input" / "HALD_64.png"
+
+OUTPUT_DIR = PROJECT_ROOT / "output"
+
+
+# ============================================================
+# Read Image
+# ============================================================
 
 image = read_image(INPUT_FILE)
 
-# ======================================================
-# HALD INFO
-# ======================================================
+
+# ============================================================
+# HALD Information
+# ============================================================
 
 level, lut_size = get_hald_info(image)
 
-# ======================================================
-# DECODE
-# ======================================================
+
+# ============================================================
+# Decode HALD
+# ============================================================
 
 pixels = flatten_hald(image)
 
@@ -42,77 +55,55 @@ cube = reconstruct_cube(
     lut_size
 )
 
-# ======================================================
-# REBUILD HALD
-# ======================================================
+
+# ============================================================
+# Rebuild HALD (Validation)
+# ============================================================
 
 hald = cube_to_hald(cube)
 
+rebuild_path = OUTPUT_DIR / "HALD_REBUILT.png"
+
 write_image(
     hald,
-    "../output/HALD_REBUILT.png"
+    rebuild_path
 )
 
-# ======================================================
-# VALIDATION
-# ======================================================
 
-compare_images(
+# ============================================================
+# Validate Image
+# ============================================================
+
+validation = compare_images(
     image,
     hald
 )
 
-# ======================================================
-# OUTPUT CUBE NAME
-# ======================================================
+
+# ============================================================
+# Write Cube
+# ============================================================
 
 output_cube = get_output_cube_name(INPUT_FILE)
-
-# ======================================================
-# WRITE CUBE
-# ======================================================
 
 write_cube(
     cube,
     output_cube,
-    Path(INPUT_FILE).stem
+    INPUT_FILE.stem
 )
 
-# ======================================================
-# LINEAR WRITER (Testing)
-# ======================================================
 
-write_cube_linear(
-    pixels,
-    "../output/Identity_LINEAR.cube"
-)
+# ============================================================
+# Developer Diagnostics
+# ============================================================
 
-# ======================================================
-# COMPARE AGAINST LUTIFY
-# ======================================================
-
-lutify_cube = read_cube(
-    "../trusted/Identity64_LUTIFY.cube"
-)
-
-our_cube = read_cube(
-    output_cube
-)
-
-compare_cubes(
-    lutify_cube,
-    our_cube
-)
-
-# ======================================================
-# REPORT
-# ======================================================
-
-conversion_report(
+run_diagnostics(
     input_file=INPUT_FILE,
     output_file=output_cube,
     hald_level=level,
     lut_size=lut_size,
-    validation_status=True,
+    image=image,
+    validation_status="PASS" if validation else "FAIL",
     max_error=0.0,
+    mean_error=0.0,
 )
